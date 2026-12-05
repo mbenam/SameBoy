@@ -321,6 +321,7 @@ static signed interference(GB_gameboy_t *gb)
 static void render(GB_gameboy_t *gb)
 {
     GB_sample_t output = {0, 0};
+    GB_sample_t taps[GB_N_CHANNELS]; /* T-040 */
     uint8_t enabled_dacs = 0;
     /* TODO: only measured on one DMG (CPU revision unconfirmed);
        DAC timing is assumed shared by all pre-CGB models. */
@@ -363,6 +364,7 @@ static void render(GB_gameboy_t *gb)
         GB_sample_t channel_output;
         band_limited_read(&gb->apu_output.band_limited[i], &channel_output, multiplier);
 
+        taps[i] = channel_output; /* T-040 */
         output.left += channel_output.left;
         output.right += channel_output.right;
     }
@@ -443,6 +445,7 @@ static void render(GB_gameboy_t *gb)
         filtered_output.right = MAX(MIN(filtered_output.right + interference_bias, 0x7FFF), -0x8000);
     }
     assert(gb->apu_output.sample_callback);
+    if (gb->apu_output.channels_callback) gb->apu_output.channels_callback(gb, taps); /* T-040 */
     gb->apu_output.sample_callback(gb, &filtered_output);
     if (unlikely(gb->apu_output.output_file && gb->apu_output.output_format != GB_AUDIO_FORMAT_VGM)) {
 #ifdef GB_BIG_ENDIAN
@@ -2336,6 +2339,11 @@ unsigned GB_get_sample_rate(GB_gameboy_t *gb)
 void GB_apu_set_sample_callback(GB_gameboy_t *gb, GB_sample_callback_t callback)
 {
     gb->apu_output.sample_callback = callback;
+}
+
+void GB_apu_set_channels_callback(GB_gameboy_t *gb, GB_channels_callback_t callback) /* T-040 */
+{
+    gb->apu_output.channels_callback = callback;
 }
 
 void GB_set_highpass_filter_mode(GB_gameboy_t *gb, GB_highpass_mode_t mode)

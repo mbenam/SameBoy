@@ -67,6 +67,8 @@ typedef struct
 } GB_envelope_clock_t;
 
 typedef void (*GB_sample_callback_t)(GB_gameboy_t *gb, GB_sample_t *sample);
+/* T-040: per-channel taps, called once per output sample, right before sample_callback. */
+typedef void (*GB_channels_callback_t)(GB_gameboy_t *gb, const GB_sample_t channels[GB_N_CHANNELS]);
 
 typedef struct
 {
@@ -230,6 +232,8 @@ typedef struct {
     
     /* Not output related, but it's temp state so I'll put it here */
     bool square_sweep_disable_stepping;
+
+    GB_channels_callback_t channels_callback; /* T-040 */
 } GB_apu_output_t;
 
 void GB_set_channel_muted(GB_gameboy_t *gb, GB_channel_t channel, bool muted);
@@ -240,6 +244,7 @@ void GB_set_sample_rate_by_clocks(GB_gameboy_t *gb, double cycles_per_sample); /
 void GB_set_highpass_filter_mode(GB_gameboy_t *gb, GB_highpass_mode_t mode);
 void GB_set_interference_volume(GB_gameboy_t *gb, double volume);
 void GB_apu_set_sample_callback(GB_gameboy_t *gb, GB_sample_callback_t callback);
+void GB_apu_set_channels_callback(GB_gameboy_t *gb, GB_channels_callback_t callback); /* T-040 */
 int GB_start_audio_recording(GB_gameboy_t *gb, const char *path, GB_audio_format_t format);
 int GB_stop_audio_recording(GB_gameboy_t *gb);
 uint8_t GB_get_channel_volume(GB_gameboy_t *gb, GB_channel_t channel);
